@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr" class="nojs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carte d'allergie</title>
+<meta name="claude:search" content="A multilingual food allergy card to show restaurant staff, in eight languages with drawn food pictograms. Pick a language, show the card, play it aloud with text-to-speech, or open a full-screen emergency panel with local ambulance numbers. Looks like a laminated chef card with a red alert band.">
+<meta name="theme-color" content="#C8102E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Allergie">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/*
+VOICE: clinical and urgent, but calm enough for a stranger to read in a busy kitchen.
+IDEA: the laminated allergy card you hand to a chef: one white card, one red alert band.
+PICTURE: three drawn nuts (peanut, cashew, pistachio), each crossed out in a red ring.
+COLOUR and TYPE: alert red #C8102E, white card, near-black ink, nut tans; system fonts so every script works offline.
+LAYOUT: language strip on top, the card as the screen, a thumb bar with Écouter / Urgence.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#e6e8eb,#0f1113);--ink:light-dark(#17191c,#eef0f2);--mute:light-dark(#596068,#a3a9b0);--chip:light-dark(#fff,#1f2327);--panel:light-dark(#fff,#1a1d21);--line:light-dark(#e3e6e9,#2b3036);--red:#C8102E;--fs:19px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:130px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Helvetica,Arial,sans-serif;overflow-x:clip;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 0 8px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--mute);padding:0 max(16px,env(safe-area-inset-left))}
+.brand .ic{width:18px;height:18px;color:var(--red)}
+.langs{display:flex;gap:8px;overflow-x:auto;padding:10px max(12px,env(safe-area-inset-left)) 2px;scrollbar-width:none}
+.langs::-webkit-scrollbar{display:none}
+.langs a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:var(--chip);color:var(--ink);text-decoration:none;font-weight:650;font-size:16px}
+.langs a.on{background:var(--red);color:#fff}
+.langs a:focus-visible,.btn:focus-visible,.seg button:focus-visible,.prefs summary:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
+main{max-width:640px;margin:0 auto;padding:6px max(12px,env(safe-area-inset-left)) 20px}
+.card{background:#fffefc;color:#17191c;border-radius:22px;overflow:hidden;margin:0 0 18px;box-shadow:0 1px 0 rgba(0,0,0,.05),0 14px 34px -14px rgba(0,0,0,.4)}
+.band{background:var(--red);color:#fff;display:flex;align-items:center;gap:12px;padding:16px 20px}
+.band h2{margin:0;font-size:clamp(22px,6.6vw,30px);line-height:1.12;font-weight:800;text-wrap:balance}
+.ic{width:32px;height:32px;flex:none}
+.nuts{list-style:none;margin:0;padding:18px 10px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.nuts svg{width:min(26vw,118px);height:auto;aspect-ratio:1;display:block;margin:0 auto 6px}
+.nuts span{display:block;font-weight:750;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.txt{padding:10px 22px 22px;font-size:var(--fs);line-height:1.5}
+.txt p{margin:0 -.35em .7em;padding:.1em .35em;border-radius:8px;transition:background-color .25s}
+.txt p:first-child{font-size:1.1em;font-weight:600}
+.txt p:last-child{margin-bottom:0;color:#3d434a}
+.txt strong{font-weight:800;color:#a10b23}
+.txt p.reading{background:#ffe79a}
+.card:lang(ja){font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;line-break:strict}
+.card:lang(zh){font-family:"PingFang SC","Noto Sans CJK SC",sans-serif;line-break:strict}
+.card:lang(ko){font-family:"Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif;word-break:keep-all}
+.card:lang(th){font-family:Thonburi,"Noto Sans Thai",sans-serif}.card:lang(th) .txt{line-height:1.75}
+.card:lang(vi) .txt{line-height:1.6}
+.card:lang(he){font-family:-apple-system,"Arial Hebrew","Noto Sans Hebrew",sans-serif}
+.emerg{margin:0 16px 18px;padding:14px 16px;border-radius:14px;background:#fdecee;border:2px solid var(--red);color:#3f0610}
+.emerg h3{margin:0 0 6px;display:flex;gap:8px;align-items:center;font-size:19px;color:var(--red)}
+.emerg h3 .ic{width:24px;height:24px}
+.emerg p{margin:0 0 8px}
+.nums{display:flex;flex-wrap:wrap;gap:8px}
+.nums a{display:inline-flex;align-items:baseline;gap:8px;min-height:44px;padding:8px 14px;border-radius:12px;background:var(--red);color:#fff;text-decoration:none;white-space:nowrap}
+.nums b{font-size:24px;font-variant-numeric:tabular-nums}.nums small{font-size:13px;opacity:.92}
+.noepi .epi{display:none}
+.js .card:not(.on){display:none}
+.js .card .emerg{display:none}
+.nojs .bar,.nojs .prefs,.nojs .ov,.nojs .toast,.nojs .hint{display:none}
+.hint{color:var(--mute);font-size:14px;text-align:center;margin:0 12px 14px;text-wrap:balance}
+.prefs{background:var(--panel);border-radius:16px;padding:0 16px}
+.prefs summary{min-height:50px;display:flex;align-items:center;justify-content:space-between;font-weight:700;cursor:pointer;list-style:none}
+.prefs summary::-webkit-details-marker{display:none}
+.prefs summary::after{content:"›";font-size:22px;color:var(--mute);transition:transform .2s}
+.prefs[open] summary::after{transform:rotate(90deg)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row label{flex:1;cursor:pointer}
+.seg{display:inline-flex;gap:6px;flex:none}
+.seg button{min-width:52px;min-height:44px;border-radius:12px;border:0;background:var(--bg);color:var(--ink);font-family:inherit;font-weight:750;font-size:17px;cursor:pointer}
+.row input[type=checkbox]{width:28px;height:28px;accent-color:var(--red);flex:none}
+.note{font-size:14px;color:var(--mute);padding:10px 0 14px;border-top:1px solid var(--line);margin:0}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;max-width:664px;margin:0 auto;padding:12px max(12px,env(safe-area-inset-left)) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 72%,transparent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 14px;border-radius:18px;border:0;font-family:inherit;font-size:18px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn svg{width:24px;height:24px;flex:none}
+.btn.ink{background:var(--ink);color:var(--bg)}
+.btn.red{background:var(--red);color:#fff}
+.btn.white{background:#fff;color:var(--red)}
+.btn.ghost{background:rgba(0,0,0,.25);color:#fff}
+.btn:active{transform:scale(.98)}
+.eq{display:none;gap:3px;height:20px;align-items:center}
+.eq i{width:4px;height:20px;border-radius:2px;background:currentColor;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.15s}.eq i:nth-child(3){animation-delay:.3s}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.live .eq{display:inline-flex}.live>svg{display:none}
+.ov{position:fixed;inset:0;z-index:20;background:var(--red);color:#fff;overflow:auto;padding:calc(env(safe-area-inset-top) + 22px) max(20px,env(safe-area-inset-left)) calc(env(safe-area-inset-bottom) + 18px)}
+.ov[hidden]{display:none}
+.ovin{max-width:640px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+#ovbody h3{margin:0 0 14px;display:flex;gap:12px;align-items:center;font-size:clamp(30px,9vw,46px);line-height:1.08}
+#ovbody h3 .ic{width:40px;height:40px;color:#fff}
+#ovbody p{margin:0 0 14px;font-size:clamp(20px,5.8vw,27px);line-height:1.4;font-weight:650}
+#ovbody .nums a{background:#fff;color:var(--red);padding:12px 18px}
+#ovbody .nums b{font-size:42px}#ovbody .nums small{font-size:15px;color:#5c0a17}
+.ovbtns{margin-top:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:0 auto;padding:12px 16px;border-radius:14px;background:#17191c;color:#fff;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.shot .top,.shot .bar,.shot .hint,.shot .prefs{display:none}.shot .card .emerg{display:block}
+@media (prefers-reduced-motion:reduce){.eq i{animation:none}.txt p,.toast,.prefs summary::after{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<clipPath id="cp-pn"><path d="M50,12C62,12 69,21 69,31C69,40 63,45 62,50C62,54 70,58 70,68C70,80 61,88 50,88C39,88 30,80 30,68C30,58 38,54 38,50C37,45 31,40 31,31C31,21 38,12 50,12Z"/></clipPath>
+<symbol id="i-peanut" viewBox="0 0 100 100"><g transform="rotate(38 50 50)">
+<path d="M50,12C62,12 69,21 69,31C69,40 63,45 62,50C62,54 70,58 70,68C70,80 61,88 50,88C39,88 30,80 30,68C30,58 38,54 38,50C37,45 31,40 31,31C31,21 38,12 50,12Z" fill="#E2B577"/>
+<g clip-path="url(#cp-pn)" fill="none" stroke="#B9813F" stroke-width="1.8" stroke-linecap="round"><path d="M42,13Q37,31 43,50Q37,69 42,87M58,13Q63,31 57,50Q63,69 58,87M50,12V88"/><path d="M33,22Q50,26 67,22M31,31Q50,35 69,31M33,40Q50,43 67,40M32,60Q50,63 68,60M30,69Q50,72 70,69M32,78Q50,81 68,78"/></g>
+<path d="M38,22C41,17 45,15 49,15" fill="none" stroke="#F6DDB4" stroke-width="3" stroke-linecap="round"/>
+<path d="M50,12C62,12 69,21 69,31C69,40 63,45 62,50C62,54 70,58 70,68C70,80 61,88 50,88C39,88 30,80 30,68C30,58 38,54 38,50C37,45 31,40 31,31C31,21 38,12 50,12Z" fill="none" stroke="#7A4E22" stroke-width="2.6"/></g></symbol>
+<symbol id="i-cashew" viewBox="0 0 100 100"><path d="M30,30C34,16 56,10 72,20C88,31 90,56 80,72C70,87 50,92 36,86C27,82 26,73 33,70C40,67 48,71 56,66C66,60 68,48 63,40C58,32 50,33 44,37C37,41 28,40 30,30Z" fill="#F1DDAE" stroke="#9A7238" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M42,22C58,18 74,28 77,46C79,60 72,72 62,78" fill="none" stroke="#D9BB7C" stroke-width="2.2" stroke-linecap="round"/><path d="M36,24C41,19 48,17 55,17" fill="none" stroke="#FFF6DF" stroke-width="3.2" stroke-linecap="round"/></symbol>
+<symbol id="i-pistachio" viewBox="0 0 100 100"><g transform="rotate(32 50 52)"><ellipse cx="50" cy="55" rx="26" ry="33" fill="#EBD7AE" stroke="#9C7A45" stroke-width="2.6"/>
+<path d="M50,20C66,30 68,52 50,68C32,52 34,30 50,20Z" fill="#7FA82F" stroke="#7A5C2E" stroke-width="2.4"/><path d="M50,25C61,34 62,50 50,62C40,50 40,35 50,25Z" fill="#A9CC52"/>
+<path d="M42,33C39,42 41,52 46,59" fill="none" stroke="#9A4E70" stroke-width="2.6" stroke-linecap="round"/><path d="M57,34C59,40 59,46 56,52" fill="none" stroke="#D3E79A" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M50,68Q52,78 50,87" fill="none" stroke="#B89A63" stroke-width="2" stroke-linecap="round"/><path d="M30,50C30,42 32,35 36,30" fill="none" stroke="#FBF0D6" stroke-width="3.2" stroke-linecap="round"/></g></symbol>
+<symbol id="i-no" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#D0021B" stroke-width="7"/><path d="M18.2,18.2L81.8,81.8" stroke="#fff" stroke-width="12"/><path d="M18.2,18.2L81.8,81.8" stroke="#D0021B" stroke-width="7"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 2.6 1.4 21h21.2L12 2.6Z" fill="currentColor"/><path d="M12 9v5.2" stroke="#C8102E" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.4" fill="#C8102E"/></symbol>
+<symbol id="i-speak" viewBox="0 0 24 24"><path d="M4 9h3.5L12 5v14l-4.5-4H4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 2.8 9.4 2l1.9 4.6-2.2 1.7a12 12 0 0 0 6.6 6.6l1.7-2.2 4.6 1.9-.8 2.8c-.3 1-1.2 1.6-2.2 1.6C10.5 19.4 4.6 13.5 5 4.9c0-1 .6-1.8 1.6-2.1Z" fill="currentColor"/></symbol>
+</defs></svg>
+<header class="top">
+<div class="brand"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Carte d'allergie</div>
+<nav class="langs" aria-label="Langue"><a href="#fr" lang="fr" dir="ltr">Français</a><a href="#en" lang="en" dir="ltr">English</a><a href="#he" lang="he" dir="rtl">עברית</a><a href="#zh" lang="zh-CN" dir="ltr">中文</a><a href="#ja" lang="ja" dir="ltr">日本語</a><a href="#ko" lang="ko" dir="ltr">한국어</a><a href="#vi" lang="vi" dir="ltr">Tiếng Việt</a><a href="#th" lang="th" dir="ltr">ไทย</a></nav>
+</header>
+<main>
+<section class="card" id="fr" lang="fr" dir="ltr" data-voice="fr-FR" data-fr="français">
+<div class="band"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><h2>Allergie alimentaire mortelle</h2></div>
+<ul class="nuts"><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-peanut" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>Arachides (cacahuètes)</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-cashew" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>Noix de cajou</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-pistachio" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>Pistaches</span></li></ul>
+<div class="txt"><p>Je suis <strong>mortellement allergique</strong> aux <strong>arachides (cacahuètes)</strong>, aux <strong>noix de cajou</strong> et aux <strong>pistaches</strong>. Même une infime quantité peut me tuer.</p><p>Mon plat ne doit en contenir <strong>sous aucune forme</strong> : entiers, concassés, en poudre, en pâte, en sauce ou en huile (y compris l'<strong>huile d'arachide</strong>).</p><p><strong>Rien ne doit avoir été en contact</strong> avec ces aliments en cuisine : ustensiles, planches, poêles, wok, friteuse, huile de cuisson, plans de travail, mains. La <strong>contamination croisée</strong> est aussi dangereuse pour moi.</p><p>Si vous ne pouvez pas le garantir, ou si une présence est possible parce que ces aliments sont utilisés dans votre cuisine, <strong>dites-le-moi, s'il vous plaît</strong>. Ce n'est pas un problème : je préfère ne pas manger plutôt que de prendre le risque.</p><p>Merci de montrer cette carte au chef. Merci beaucoup pour votre aide !</p></div>
+<div class="emerg"><h3><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Urgence médicale</span></h3><p>Je fais une réaction allergique grave (choc anaphylactique). Appelez une ambulance immédiatement.</p><p class="epi">Aidez-moi à utiliser mon stylo d&#x27;adrénaline : dans l&#x27;extérieur de la cuisse, même à travers les vêtements.</p><div class="nums"><a href="tel:15"><b>15</b><small>SAMU</small></a><a href="tel:112"><b>112</b><small>Europe</small></a></div></div>
+</section>
+<section class="card" id="en" lang="en" dir="ltr" data-voice="en-US" data-fr="anglais">
+<div class="band"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><h2>Life-threatening food allergy</h2></div>
+<ul class="nuts"><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-peanut" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>Peanuts</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-cashew" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>Cashews</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-pistachio" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>Pistachios</span></li></ul>
+<div class="txt"><p>I have a <strong>life-threatening allergy</strong> to <strong>peanuts</strong>, <strong>cashews</strong> and <strong>pistachios</strong>. Even a tiny amount could kill me.</p><p>My food must not contain them <strong>in any form</strong>: whole, chopped, ground, as a paste, in a sauce or as an oil (including <strong>peanut oil</strong>).</p><p><strong>Nothing may have touched these foods</strong> in the kitchen: utensils, cutting boards, pans, woks, fryers, cooking oil, work surfaces or hands. <strong>Cross-contamination</strong> is also dangerous for me.</p><p>If you cannot guarantee this, or if traces are possible because these foods are used in your kitchen, <strong>please tell me</strong>. That is completely fine: I would rather not eat than take the risk.</p><p>Please show this card to the chef. Thank you very much for your help!</p></div>
+<div class="emerg"><h3><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Medical emergency</span></h3><p>I am having a severe allergic reaction (anaphylaxis). Call an ambulance now.</p><p class="epi">Help me use my adrenaline (epinephrine) auto-injector: outer thigh, even through clothing.</p><div class="nums"><a href="tel:911"><b>911</b><small>US / Canada</small></a><a href="tel:999"><b>999</b><small>UK</small></a><a href="tel:112"><b>112</b><small>Europe</small></a></div></div>
+</section>
+<section class="card" id="he" lang="he" dir="rtl" data-voice="he-IL" data-fr="hébreu">
+<div class="band"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><h2>אלרגיה למזון מסכנת חיים</h2></div>
+<ul class="nuts"><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-peanut" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>בוטנים</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-cashew" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>קשיו</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-pistachio" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>פיסטוקים</span></li></ul>
+<div class="txt"><p>יש לי <strong>אלרגיה מסכנת חיים</strong> <strong>לבוטנים</strong>, <strong>לקשיו</strong> <strong>ולפיסטוקים</strong>. אפילו כמות זעירה עלולה להרוג אותי.</p><p>אסור שהאוכל שלי יכיל אותם <strong>בשום צורה</strong>: שלמים, קצוצים, טחונים, כממרח, ברוטב או כשמן (כולל <strong>שמן בוטנים</strong>).</p><p><strong>אסור שהמנה שלי, או כל דבר שמשמש להכנתה, יבואו במגע</strong> עם המזונות האלה במטבח: כלים, קרשי חיתוך, מחבתות, ווק, מטגנות, שמן בישול, משטחי עבודה או ידיים. גם <strong>זיהום צולב</strong> מסוכן עבורי.</p><p>אם אינכם יכולים להבטיח זאת, או אם ייתכנו שאריות כי המזונות האלה נמצאים בשימוש במטבח שלכם, <strong>אנא אמרו לי</strong>. זה בסדר גמור: עדיף לי לא לאכול מאשר לקחת סיכון.</p><p>אנא הראו את הכרטיס הזה לשף. תודה רבה על העזרה!</p></div>
+<div class="emerg"><h3><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>מצב חירום רפואי</span></h3><p>יש לי תגובה אלרגית חמורה (אנפילקסיס). התקשרו מיד לאמבולנס.</p><p class="epi">עזרו לי להשתמש במזרק האדרנלין (אפיפן) שלי: בצד החיצוני של הירך, אפשר גם דרך הבגדים.</p><div class="nums"><a href="tel:101"><b>101</b><small>מד״א</small></a><a href="tel:112"><b>112</b><small>חירום</small></a></div></div>
+</section>
+<section class="card" id="zh" lang="zh-CN" dir="ltr" data-voice="zh-CN" data-fr="chinois">
+<div class="band"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><h2>严重食物过敏，可能致命</h2></div>
+<ul class="nuts"><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-peanut" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>花生</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-cashew" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>腰果</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-pistachio" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>开心果</span></li></ul>
+<div class="txt"><p>我对<strong>花生</strong>、<strong>腰果</strong>和<strong>开心果</strong>严重过敏，<strong>可能危及生命</strong>。即使是极少量也可能致命。</p><p>我的饭菜里<strong>绝对不能含有</strong>这些食物，任何形式都不行：整粒、碎粒、粉末、酱、调味汁或油（包括<strong>花生油</strong>）。</p><p>厨房里所有<strong>接触过这些食物的东西都不能用于我的饭菜</strong>：厨具、砧板、锅、炒锅、油炸锅、食用油、台面和手。<strong>交叉污染</strong>对我同样危险。</p><p>如果您无法保证，或者因为厨房里使用这些食物而可能有残留，<strong>请直接告诉我</strong>。完全没关系：我宁愿不吃，也不想冒险。</p><p>请把这张卡片给厨师看。非常感谢您的帮助！</p></div>
+<div class="emerg"><h3><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>紧急医疗情况</span></h3><p>我正在发生严重过敏反应（过敏性休克）。请立即拨打急救电话叫救护车。</p><p class="epi">请帮我使用我的肾上腺素自动注射笔：注射在大腿外侧，可以隔着衣服。</p><div class="nums"><a href="tel:120"><b>120</b><small>中国大陆</small></a><a href="tel:119"><b>119</b><small>台湾</small></a><a href="tel:999"><b>999</b><small>香港</small></a></div></div>
+</section>
+<section class="card" id="ja" lang="ja" dir="ltr" data-voice="ja-JP" data-fr="japonais">
+<div class="band"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><h2>命に関わる食物アレルギー</h2></div>
+<ul class="nuts"><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-peanut" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>ピーナッツ</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-cashew" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>カシューナッツ</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-pistachio" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>ピスタチオ</span></li></ul>
+<div class="txt"><p>私は<strong>ピーナッツ（落花生）</strong>、<strong>カシューナッツ</strong>、<strong>ピスタチオ</strong>に<strong>命に関わる重度のアレルギー</strong>があります。ごく微量でも死に至るおそれがあります。</p><p>私の料理には、これらを<strong>どんな形でも使わないでください</strong>：丸ごと、刻んだもの、粉末、ペースト、ソース、油（<strong>ピーナッツオイル</strong>を含む）。</p><p>厨房でこれらの食品に<strong>触れたものも使わないでください</strong>：調理器具、まな板、フライパン、中華鍋、フライヤー、揚げ油、調理台、手。<strong>コンタミネーション（交差汚染）</strong>も私には危険です。</p><p>保証できない場合や、厨房でこれらの食品を使っていて混入の可能性がある場合は、<strong>遠慮なく教えてください</strong>。それで全く問題ありません。危険を冒すより、食べない方を選びます。</p><p>このカードをシェフ（調理担当の方）に見せてください。ご協力ありがとうございます。</p></div>
+<div class="emerg"><h3><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>緊急事態</span></h3><p>重いアレルギー反応（アナフィラキシー）を起こしています。すぐに救急車を呼んでください。</p><p class="epi">私のアドレナリン自己注射薬（エピペン）を太ももの外側に打つのを手伝ってください。服の上からでも大丈夫です。</p><div class="nums"><a href="tel:119"><b>119</b><small>救急車</small></a></div></div>
+</section>
+<section class="card" id="ko" lang="ko" dir="ltr" data-voice="ko-KR" data-fr="coréen">
+<div class="band"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><h2>생명을 위협하는 식품 알레르기</h2></div>
+<ul class="nuts"><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-peanut" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>땅콩</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-cashew" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>캐슈너트</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-pistachio" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>피스타치오</span></li></ul>
+<div class="txt"><p>저는 <strong>땅콩</strong>, <strong>캐슈너트</strong>, <strong>피스타치오</strong>에 <strong>생명을 위협하는 심각한 알레르기</strong>가 있습니다. 아주 적은 양이라도 목숨을 잃을 수 있습니다.</p><p>제 음식에는 이 식품들이 <strong>어떤 형태로든 들어가면 안 됩니다</strong>: 통째로, 다진 것, 가루, 페이스트, 소스, 기름(<strong>땅콩기름</strong> 포함).</p><p>주방에서 이 식품들과 <strong>접촉한 것도 사용하면 안 됩니다</strong>: 조리도구, 도마, 팬, 웍, 튀김기, 식용유, 조리대, 손. <strong>교차 오염</strong>도 저에게는 위험합니다.</p><p>이를 보장할 수 없거나, 주방에서 이 식품들을 사용해서 섞일 가능성이 있다면 <strong>꼭 말씀해 주세요</strong>. 전혀 괜찮습니다. 위험을 감수하느니 먹지 않는 편이 낫습니다.</p><p>이 카드를 요리사(셰프)에게 보여 주세요. 도와주셔서 정말 감사합니다!</p></div>
+<div class="emerg"><h3><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>응급 상황</span></h3><p>심각한 알레르기 반응(아나필락시스)이 일어나고 있습니다. 지금 바로 구급차를 불러 주세요.</p><p class="epi">제 에피네프린 자동주사기(에피펜)를 허벅지 바깥쪽에 놓도록 도와주세요. 옷 위로 주사해도 됩니다.</p><div class="nums"><a href="tel:119"><b>119</b><small>구급차</small></a></div></div>
+</section>
+<section class="card" id="vi" lang="vi" dir="ltr" data-voice="vi-VN" data-fr="vietnamien">
+<div class="band"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><h2>Dị ứng thực phẩm nguy hiểm đến tính mạng</h2></div>
+<ul class="nuts"><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-peanut" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>Đậu phộng (lạc)</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-cashew" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>Hạt điều</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-pistachio" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>Hạt dẻ cười</span></li></ul>
+<div class="txt"><p>Tôi bị <strong>dị ứng nghiêm trọng, có thể tử vong</strong> với <strong>đậu phộng (lạc)</strong>, <strong>hạt điều</strong> và <strong>hạt dẻ cười (hồ trăn)</strong>. Chỉ một lượng rất nhỏ cũng có thể giết chết tôi.</p><p>Món ăn của tôi <strong>tuyệt đối không được có</strong> các loại hạt này dưới bất kỳ hình thức nào: nguyên hạt, giã nhỏ, xay bột, dạng bơ, nước sốt, nước chấm hoặc dầu (kể cả <strong>dầu đậu phộng, dầu lạc</strong>).</p><p><strong>Không được dùng bất cứ thứ gì đã tiếp xúc</strong> với các loại hạt này trong bếp: dụng cụ nấu ăn, thớt, nồi, chảo, dầu chiên, mặt bàn bếp và tay. <strong>Lây nhiễm chéo</strong> cũng rất nguy hiểm cho tôi.</p><p>Nếu anh/chị không thể đảm bảo, hoặc có khả năng bị lẫn vì bếp có sử dụng các loại hạt này, <strong>xin vui lòng cho tôi biết</strong>. Hoàn toàn không sao cả: tôi thà không ăn còn hơn là gặp nguy hiểm.</p><p>Vui lòng đưa thẻ này cho đầu bếp xem. Xin chân thành cảm ơn anh/chị!</p></div>
+<div class="emerg"><h3><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Cấp cứu</span></h3><p>Tôi đang bị phản ứng dị ứng nghiêm trọng (sốc phản vệ). Hãy gọi xe cấp cứu ngay lập tức.</p><p class="epi">Hãy giúp tôi tiêm bút tiêm adrenaline (epinephrine) vào mặt ngoài đùi, có thể tiêm qua quần áo.</p><div class="nums"><a href="tel:115"><b>115</b><small>Cấp cứu</small></a></div></div>
+</section>
+<section class="card" id="th" lang="th" dir="ltr" data-voice="th-TH" data-fr="thaï">
+<div class="band"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><h2>แพ้อาหารรุนแรง อันตรายถึงชีวิต</h2></div>
+<ul class="nuts"><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-peanut" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>ถั่วลิสง</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-cashew" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>เม็ดมะม่วงหิมพานต์</span></li><li><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#fff"/><use href="#i-pistachio" transform="translate(8 8) scale(.84)"/><use href="#i-no"/></svg><span>ถั่วพิสตาชิโอ</span></li></ul>
+<div class="txt"><p>ฉัน<strong>แพ้ถั่วลิสง เม็ดมะม่วงหิมพานต์ และถั่วพิสตาชิโออย่างรุนแรง</strong> ถึงขั้นเสียชีวิตได้ แม้เพียงปริมาณเล็กน้อยก็อาจทำให้ฉันเสียชีวิต</p><p>อาหารของฉัน<strong>ต้องไม่มีสิ่งเหล่านี้เลยไม่ว่าในรูปแบบใด</strong> ทั้งแบบเม็ด แบบบด แบบผง เนยถั่ว ซอส น้ำจิ้ม หรือน้ำมัน (รวมถึง<strong>น้ำมันถั่วลิสง</strong>)</p><p><strong>ห้ามใช้สิ่งใดที่เคยสัมผัสกับอาหารเหล่านี้</strong>ในครัว เช่น อุปกรณ์ทำครัว เขียง กระทะ หม้อทอด น้ำมันทอด เคาน์เตอร์ และมือ <strong>การปนเปื้อนข้าม</strong>ก็เป็นอันตรายต่อฉันเช่นกัน</p><p>ถ้าคุณไม่สามารถรับประกันได้ หรืออาจมีการปนเปื้อนเพราะในครัวมีการใช้อาหารเหล่านี้ <strong>กรุณาบอกฉันตรง ๆ</strong> ไม่เป็นไรเลย ฉันยอมไม่ทานดีกว่าเสี่ยง</p><p>กรุณานำบัตรนี้ให้พ่อครัวหรือเชฟดู ขอบคุณมากสำหรับความช่วยเหลือ</p></div>
+<div class="emerg"><h3><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>เหตุฉุกเฉินทางการแพทย์</span></h3><p>ฉันกำลังมีอาการแพ้รุนแรง (ภาวะแอนาฟิแล็กซิส) กรุณาโทรเรียกรถพยาบาลทันที</p><p class="epi">กรุณาช่วยฉันใช้ปากกาฉีดอะดรีนาลีน (อีพิเนฟริน) ฉีดที่ต้นขาด้านนอก ฉีดผ่านเสื้อผ้าได้</p><div class="nums"><a href="tel:1669"><b>1669</b><small>รถพยาบาล</small></a></div></div>
+</section>
+<p class="hint">Montrez l'écran au serveur ou au chef. « Écouter » lit la carte à voix haute dans la langue choisie.</p>
+<details class="prefs">
+<summary>Réglages</summary>
+<div class="row"><span>Taille du texte</span><span class="seg"><button id="smaller" type="button" aria-label="Texte plus petit">A−</button><button id="bigger" type="button" aria-label="Texte plus grand">A+</button></span></div>
+<div class="row"><label for="epi">Je porte un stylo d'adrénaline (affiché sur l'écran Urgence)</label><input type="checkbox" id="epi" checked></div>
+<p class="note">Voix plus naturelles : sur l'iPhone, Réglages › Accessibilité › Contenu énoncé › Voix, puis téléchargez la voix « améliorée » de chaque langue. Elles fonctionnent ensuite sans connexion.</p>
+</details>
+</main>
+<div class="bar">
+<button id="say" class="btn ink" type="button"><svg aria-hidden="true"><use href="#i-speak"/></svg><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span>Écouter</span></button>
+<button id="sos" class="btn red" type="button"><svg aria-hidden="true"><use href="#i-phone"/></svg><span>Urgence</span></button>
+</div>
+<div id="ov" class="ov" role="dialog" aria-modal="true" aria-label="Urgence" hidden>
+<div class="ovin"><div id="ovbody"></div>
+<div class="ovbtns"><button id="ovsay" class="btn white" type="button"><svg aria-hidden="true"><use href="#i-speak"/></svg><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span>Écouter</span></button><button id="ovclose" class="btn ghost" type="button"><span>Fermer</span></button></div>
+</div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const H=document.documentElement;H.classList.replace('nojs','js');
+const $=s=>document.querySelector(s);
+const cards=[...document.querySelectorAll('.card')],codes=cards.map(c=>c.id),chips=[...document.querySelectorAll('.langs a')];
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const say=$('#say'),sos=$('#sos'),ov=$('#ov'),ovbody=$('#ovbody'),ovsay=$('#ovsay'),toastEl=$('#toast');
+let cur='fr',tt=0,gen=0,live=null,keep=[],voices=[];
+const synth=window.speechSynthesis;
+function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),7000)}
+const card=()=>document.getElementById(cur);
+function show(code,first){
+  if(!codes.includes(code))code='fr';
+  stop();cur=code;
+  cards.forEach(c=>c.classList.toggle('on',c.id===code));
+  chips.forEach(a=>{const on=a.getAttribute('href')==='#'+code;a.classList.toggle('on',on);a.setAttribute('aria-current',on?'true':'false');if(on){const l=a.parentNode;l.scrollTo({left:a.offsetLeft-(l.clientWidth-a.offsetWidth)/2,behavior:first?'auto':'smooth'})}});
+  store.set('lang',code);if(!first)window.scrollTo(0,0);
+}
+chips.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const c=a.getAttribute('href').slice(1);try{history.replaceState(null,'','#'+c)}catch(_){}show(c)}));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+const h0=location.hash.slice(1);show(codes.includes(h0)?h0:(store.get('lang')||'fr'),true);
+
+/* text size */
+const sizes=[17,19,22,26];let si=Math.min(3,Math.max(0,parseInt(store.get('fs')??'1',10)||1));
+function size(){H.style.setProperty('--fs',sizes[si]+'px');store.set('fs',si)}
+size();
+$('#smaller').addEventListener('click',()=>{if(si>0){si--;size()}});
+$('#bigger').addEventListener('click',()=>{if(si<3){si++;size()}});
+
+/* adrenaline line */
+const epi=$('#epi');epi.checked=store.get('epi')!=='0';
+const setEpi=()=>{H.classList.toggle('noepi',!epi.checked);store.set('epi',epi.checked?'1':'0')};
+setEpi();epi.addEventListener('change',setEpi);
+
+/* speech */
+const loadV=()=>{try{voices=synth.getVoices()||[]}catch(e){voices=[]}};
+if(synth){loadV();try{synth.addEventListener('voiceschanged',loadV)}catch(e){synth.onvoiceschanged=loadV}}
+const norm=v=>(v.lang||'').replace('_','-').toLowerCase();
+function pick(tag){
+  const t=tag.toLowerCase(),p=t.split('-')[0];
+  const list=voices.filter(v=>norm(v).split('-')[0]===p);
+  const score=v=>(norm(v)===t?4:0)+(/premium|enhanced|amélior|siri/i.test(v.name)?2:0)+(v.localService?1:0);
+  return list.sort((a,b)=>score(b)-score(a))[0]||null;
+}
+const clean=s=>s.replace(/\s+/g,' ').trim();
+function ui(){const s=!!live;say.classList.toggle('live',s&&live==='card');ovsay.classList.toggle('live',s&&live==='ov');
+  say.querySelector('span').textContent=s&&live==='card'?'Arrêter':'Écouter';ovsay.querySelector('span').textContent=s&&live==='ov'?'Arrêter':'Écouter'}
+function mark(el){document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'));if(el)el.classList.add('reading')}
+function stop(){gen++;try{if(synth&&(synth.speaking||synth.pending))synth.cancel()}catch(e){}live=null;keep=[];mark(null);if(say)ui()}
+function speak(blocks,where){
+  if(!synth||!window.SpeechSynthesisUtterance){toast('La lecture vocale n’est pas disponible dans ce navigateur. Ouvrez la carte dans Safari.');return}
+  stop();const my=gen;loadV();const c=card(),tag=c.dataset.voice,v=pick(tag);
+  if(voices.length&&!v)toast('Aucune voix en '+c.dataset.fr+' sur cet iPhone. Ajoutez-en une : Réglages › Accessibilité › Contenu énoncé › Voix.');
+  live=where;ui();
+  blocks.forEach((el,i)=>{
+    const u=new SpeechSynthesisUtterance(clean(el.textContent));u.lang=tag;if(v)u.voice=v;u.rate=.9;
+    u.onstart=()=>{if(my===gen&&where==='card')mark(el)};
+    u.onend=u.onerror=()=>{if(my===gen&&i===blocks.length-1){live=null;keep=[];mark(null);ui()}};
+    keep.push(u);synth.speak(u);
+  });
+}
+say.addEventListener('click',()=>{if(live==='card'){stop();return}const c=card();speak([c.querySelector('h2'),...c.querySelectorAll('.txt p')],'card');awake()});
+
+/* emergency */
+function openSOS(){stop();const c=card();ovbody.innerHTML=c.querySelector('.emerg').innerHTML;ov.lang=c.lang;ov.dir=c.dir;ov.hidden=false;document.body.style.overflow='hidden';$('#ovclose').focus();awake()}
+function closeSOS(){stop();ov.hidden=true;document.body.style.overflow='';sos.focus()}
+sos.addEventListener('click',openSOS);
+$('#ovclose').addEventListener('click',closeSOS);
+ovsay.addEventListener('click',()=>{if(live==='ov'){stop();return}speak([...ovbody.querySelectorAll('h3,p')].filter(e=>e.offsetParent),'ov')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeSOS()});
+
+/* keep the screen on while the card is shown */
+let wl=null;
+async function awake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+addEventListener('pointerdown',awake,{once:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')awake();else stop()});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
