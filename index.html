@@ -74,6 +74,7 @@ main{max-width:640px;margin:0 auto;padding:6px max(12px,env(safe-area-inset-left
 .row label{flex:1;cursor:pointer}
 .seg{display:inline-flex;gap:6px;flex:none}
 .seg button{min-width:52px;min-height:44px;border-radius:12px;border:0;background:var(--bg);color:var(--ink);font-family:inherit;font-weight:750;font-size:17px;cursor:pointer}
+.mini{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-family:inherit;font-weight:750;font-size:16px;cursor:pointer}
 .row input[type=checkbox]{width:28px;height:28px;accent-color:var(--red);flex:none}
 .note{font-size:14px;color:var(--mute);padding:10px 0 14px;border-top:1px solid var(--line);margin:0}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;max-width:664px;margin:0 auto;padding:12px max(12px,env(safe-area-inset-left)) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 72%,transparent)}
@@ -181,6 +182,8 @@ main{max-width:640px;margin:0 auto;padding:6px max(12px,env(safe-area-inset-left
 <summary>Réglages</summary>
 <div class="row"><span>Taille du texte</span><span class="seg"><button id="smaller" type="button" aria-label="Texte plus petit">A−</button><button id="bigger" type="button" aria-label="Texte plus grand">A+</button></span></div>
 <div class="row"><label for="epi">Je porte un stylo d'adrénaline (affiché sur l'écran Urgence)</label><input type="checkbox" id="epi" checked></div>
+<div class="row"><span>Test du son</span><button id="test" class="mini" type="button">Tester</button></div>
+<p class="note" id="diag">Appuyez sur « Tester » pour vérifier la voix de la langue affichée.</p>
 <p class="note">Voix plus naturelles : sur l'iPhone, Réglages › Accessibilité › Contenu énoncé › Voix, puis téléchargez la voix « améliorée » de chaque langue. Elles fonctionnent ensuite sans connexion.</p>
 </details>
 </main>
@@ -200,7 +203,7 @@ const $=s=>document.querySelector(s);
 const cards=[...document.querySelectorAll('.card')],codes=cards.map(c=>c.id),chips=[...document.querySelectorAll('.langs a')];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const say=$('#say'),sos=$('#sos'),ov=$('#ov'),ovbody=$('#ovbody'),ovsay=$('#ovsay'),toastEl=$('#toast');
-let cur='fr',tt=0,gen=0,live=null,keep=[],voices=[];
+let cur='fr',tt=0,gen=0,live=null,keep=[],voices=[],dog=0,au=null,hinted=false,last='aucun essai',lastVoice='';
 const synth=window.speechSynthesis;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),7000)}
 const card=()=>document.getElementById(cur);
@@ -228,33 +231,56 @@ const setEpi=()=>{H.classList.toggle('noepi',!epi.checked);store.set('epi',epi.c
 setEpi();epi.addEventListener('change',setEpi);
 
 /* speech */
-const loadV=()=>{try{voices=synth.getVoices()||[]}catch(e){voices=[]}};
+const loadV=()=>{try{voices=(synth&&synth.getVoices())||[]}catch(e){voices=[]}};
 if(synth){loadV();try{synth.addEventListener('voiceschanged',loadV)}catch(e){synth.onvoiceschanged=loadV}}
 const norm=v=>(v.lang||'').replace('_','-').toLowerCase();
+const GOOD={fr:/^(thomas|amélie|amelie|audrey|aurélie|aurelie|marie)\b/i,en:/^(samantha|daniel|karen|moira|tessa|alex|ava|evan|zoe|allison|susan|tom)\b/i,he:/^carmit\b/i,zh:/^(tingting|ting-ting|li-mu|yu-shu|lili|婷婷)/i,ja:/^(kyoko|otoya|o-ren|hattori)\b/i,ko:/^(yuna|sora|minsu|유나)/i,vi:/^linh\b/i,th:/^(kanya|narisa)\b/i};
+const ODD=/^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|jacques)\b/i;
 function pick(tag){
   const t=tag.toLowerCase(),p=t.split('-')[0];
   const list=voices.filter(v=>norm(v).split('-')[0]===p);
-  const score=v=>(norm(v)===t?4:0)+(/premium|enhanced|amélior|siri/i.test(v.name)?2:0)+(v.localService?1:0);
+  const score=v=>(norm(v)===t?4:0)+(GOOD[p]&&GOOD[p].test(v.name)?3:0)+(/premium|enhanced|amélior/i.test(v.name)?1:0)+(v.default?1:0)-(ODD.test(v.name)?10:0);
   return list.sort((a,b)=>score(b)-score(a))[0]||null;
 }
 const clean=s=>s.replace(/\s+/g,' ').trim();
+/* iPhone: Safari mutes speech in silent mode. Playing a silent <audio> track while speaking
+   switches the page to the "playback" audio category, which the silent mode does not mute. */
+const SILENT='data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+function unmute(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{if(!au){au=new Audio(SILENT);au.loop=true;au.setAttribute('playsinline','')}const p=au.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+}
+function mute(){try{if(au)au.pause()}catch(e){}}
+function diag(){const d=$('#diag');if(!d)return;loadV();const c=card(),v=pick(c.dataset.voice);
+  d.textContent='Synthèse vocale : '+(synth?'disponible':'absente')+' · '+voices.length+' voix sur l’appareil · voix '+c.dataset.fr+' : '+(v?v.name+' ('+v.lang+')':'aucune')+' · dernier essai : '+last+(lastVoice?' ('+lastVoice+')':'')}
 function ui(){const s=!!live;say.classList.toggle('live',s&&live==='card');ovsay.classList.toggle('live',s&&live==='ov');
-  say.querySelector('span').textContent=s&&live==='card'?'Arrêter':'Écouter';ovsay.querySelector('span').textContent=s&&live==='ov'?'Arrêter':'Écouter'}
+  say.querySelector('span:last-child').textContent=s&&live==='card'?'Arrêter':'Écouter';ovsay.querySelector('span:last-child').textContent=s&&live==='ov'?'Arrêter':'Écouter'}
 function mark(el){document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'));if(el)el.classList.add('reading')}
-function stop(){gen++;try{if(synth&&(synth.speaking||synth.pending))synth.cancel()}catch(e){}live=null;keep=[];mark(null);if(say)ui()}
-function speak(blocks,where){
-  if(!synth||!window.SpeechSynthesisUtterance){toast('La lecture vocale n’est pas disponible dans ce navigateur. Ouvrez la carte dans Safari.');return}
-  stop();const my=gen;loadV();const c=card(),tag=c.dataset.voice,v=pick(tag);
-  if(voices.length&&!v)toast('Aucune voix en '+c.dataset.fr+' sur cet iPhone. Ajoutez-en une : Réglages › Accessibilité › Contenu énoncé › Voix.');
-  live=where;ui();
+function stop(){gen++;clearTimeout(dog);try{if(synth&&(synth.speaking||synth.pending))synth.cancel()}catch(e){}mute();live=null;keep=[];mark(null);if(say)ui()}
+function speak(blocks,where,noVoice){
+  if(!synth||!window.SpeechSynthesisUtterance){last='synthèse absente';diag();toast('La lecture vocale n’est pas disponible ici. Ouvrez la carte dans Safari.');return}
+  stop();const my=gen;loadV();const c=card(),tag=c.dataset.voice,v=noVoice?null:pick(tag);
+  if(!noVoice&&voices.length&&!v)toast('Aucune voix en '+c.dataset.fr+' sur cet iPhone. Ajoutez-en une : Réglages › Accessibilité › Contenu énoncé › Voix.');
+  else if(!hinted){hinted=true;toast('Pas de son ? Montez le volume. Si ça reste muet, coupez le mode silencieux (bouton Action).')}
+  unmute();live=where;ui();let started=false;lastVoice=v?v.name:'voix par défaut';last='en attente';diag();
+  try{synth.resume()}catch(e){}
   blocks.forEach((el,i)=>{
-    const u=new SpeechSynthesisUtterance(clean(el.textContent));u.lang=tag;if(v)u.voice=v;u.rate=.9;
-    u.onstart=()=>{if(my===gen&&where==='card')mark(el)};
-    u.onend=u.onerror=()=>{if(my===gen&&i===blocks.length-1){live=null;keep=[];mark(null);ui()}};
-    keep.push(u);synth.speak(u);
+    const u=new SpeechSynthesisUtterance(clean(el.textContent));u.lang=tag;if(v)u.voice=v;u.rate=.9;u.volume=1;
+    u.onstart=()=>{if(my!==gen)return;started=true;clearTimeout(dog);last='lecture en cours';diag();if(where==='card')mark(el)};
+    u.onend=()=>{if(my===gen&&i===blocks.length-1){last='terminé';diag();live=null;keep=[];mark(null);mute();ui()}};
+    u.onerror=e=>{if(my!==gen)return;const code=(e&&e.error)||'inconnue';if(code==='interrupted'||code==='canceled')return;
+      last='erreur '+code;diag();
+      if(!started&&v){speak(blocks,where,true);return}
+      stop();toast('La voix a échoué (erreur '+code+'). Ouvrez Réglages › Test du son et envoyez une capture.')};
+    keep.push(u);try{synth.speak(u)}catch(err){if(i===0){last='erreur '+(err&&err.name||'speak');diag();stop();toast('La lecture vocale a été refusée par le navigateur. Ouvrez la carte dans Safari.')}}
   });
+  dog=setTimeout(()=>{if(my!==gen||started)return;
+    if(v){last='la voix '+v.name+' ne démarre pas, essai avec la voix par défaut';diag();speak(blocks,where,true);return}
+    last='aucun démarrage';diag();stop();toast('La voix ne démarre pas. Fermez complètement l’appli, rouvrez-la et réessayez. Sinon, ouvrez Réglages › Test du son.')},3000);
 }
 say.addEventListener('click',()=>{if(live==='card'){stop();return}const c=card();speak([c.querySelector('h2'),...c.querySelectorAll('.txt p')],'card');awake()});
+$('#test').addEventListener('click',()=>{speak([card().querySelector('h2')],'card')});
+$('.prefs').addEventListener('toggle',diag);
 
 /* emergency */
 function openSOS(){stop();const c=card();ovbody.innerHTML=c.querySelector('.emerg').innerHTML;ov.lang=c.lang;ov.dir=c.dir;ov.hidden=false;document.body.style.overflow='hidden';$('#ovclose').focus();awake()}
@@ -269,7 +295,7 @@ let wl=null;
 async function awake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
 addEventListener('pointerdown',awake,{once:true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')awake();else stop()});
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&!live){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}
 }
 </script>
 </body>
