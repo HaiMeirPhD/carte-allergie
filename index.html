@@ -177,14 +177,14 @@ main{max-width:640px;margin:0 auto;padding:6px max(12px,env(safe-area-inset-left
 <div class="txt"><p>ฉัน<strong>แพ้ถั่วลิสง เม็ดมะม่วงหิมพานต์ และถั่วพิสตาชิโออย่างรุนแรง</strong> ถึงขั้นเสียชีวิตได้ แม้เพียงปริมาณเล็กน้อยก็อาจทำให้ฉันเสียชีวิต</p><p>อาหารของฉัน<strong>ต้องไม่มีสิ่งเหล่านี้เลยไม่ว่าในรูปแบบใด</strong> ทั้งแบบเม็ด แบบบด แบบผง เนยถั่ว ซอส น้ำจิ้ม หรือน้ำมัน (รวมถึง<strong>น้ำมันถั่วลิสง</strong>)</p><p><strong>ห้ามใช้สิ่งใดที่เคยสัมผัสกับอาหารเหล่านี้</strong>ในครัว เช่น อุปกรณ์ทำครัว เขียง กระทะ หม้อทอด น้ำมันทอด เคาน์เตอร์ และมือ <strong>การปนเปื้อนข้าม</strong>ก็เป็นอันตรายต่อฉันเช่นกัน</p><p>ถ้าคุณไม่สามารถรับประกันได้ หรืออาจมีการปนเปื้อนเพราะในครัวมีการใช้อาหารเหล่านี้ <strong>กรุณาบอกฉันตรง ๆ</strong> ไม่เป็นไรเลย ฉันยอมไม่ทานดีกว่าเสี่ยง</p><p>กรุณานำบัตรนี้ให้พ่อครัวหรือเชฟดู ขอบคุณมากสำหรับความช่วยเหลือ</p></div>
 <div class="emerg"><h3><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>เหตุฉุกเฉินทางการแพทย์</span></h3><p>ฉันกำลังมีอาการแพ้รุนแรง (ภาวะแอนาฟิแล็กซิส) กรุณาโทรเรียกรถพยาบาลทันที</p><p class="epi">กรุณาช่วยฉันใช้ปากกาฉีดอะดรีนาลีน (อีพิเนฟริน) ฉีดที่ต้นขาด้านนอก ฉีดผ่านเสื้อผ้าได้</p><div class="nums"><a href="tel:1669"><b>1669</b><small>รถพยาบาล</small></a></div></div>
 </section>
-<p class="hint">Montrez l'écran au serveur ou au chef. « Écouter » lit la carte à voix haute dans la langue choisie.</p>
+<p class="hint">Montrez l'écran au serveur ou au chef. « Écouter » lit la carte à voix haute dans la langue affichée.</p>
 <details class="prefs">
 <summary>Réglages</summary>
 <div class="row"><span>Taille du texte</span><span class="seg"><button id="smaller" type="button" aria-label="Texte plus petit">A−</button><button id="bigger" type="button" aria-label="Texte plus grand">A+</button></span></div>
 <div class="row"><label for="epi">Je porte un stylo d'adrénaline (affiché sur l'écran Urgence)</label><input type="checkbox" id="epi" checked></div>
 <div class="row"><span>Test du son</span><button id="test" class="mini" type="button">Tester</button></div>
-<p class="note" id="diag">Appuyez sur « Tester » pour vérifier la voix de la langue affichée.</p>
-<p class="note">Voix plus naturelles : sur l'iPhone, Réglages › Accessibilité › Contenu énoncé › Voix, puis téléchargez la voix « améliorée » de chaque langue. Elles fonctionnent ensuite sans connexion.</p>
+<p class="note" id="diag">Appuyez sur « Tester » pour vérifier le son de la langue affichée.</p>
+<p class="note">Les voix sont enregistrées dans l'appli et fonctionnent sans connexion.</p>
 </details>
 </main>
 <div class="bar">
@@ -205,6 +205,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 const say=$('#say'),sos=$('#sos'),ov=$('#ov'),ovbody=$('#ovbody'),ovsay=$('#ovsay'),toastEl=$('#toast');
 let cur='fr',tt=0,gen=0,live=null,keep=[],voices=[],dog=0,au=null,hinted=false,last='aucun essai',lastVoice='';
 const synth=window.speechSynthesis;
+const AUD={"fr": [0.15, 2.52, 9.61, 18.14, 28.99, 39.24], "en": [0.15, 2.33, 8.74, 15.63, 25.28, 33.85], "he": [0.15, 2.56, 8.78, 16.32, 28.4, 39.92], "zh": [0.15, 2.77, 8.19, 16.25, 26.78, 36.23], "ja": [0.15, 3.09, 10.94, 19.58, 30.47, 40.0], "ko": [0.15, 2.89, 11.1, 19.47, 28.08, 37.65], "vi": [0.15, 2.56, 9.59, 18.86, 28.01, 37.39], "th": [0.15, 3.9, 17.77, 30.41, 44.91, 60.54]};const player=new Audio();player.preload='auto';player.setAttribute('playsinline','');
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),7000)}
 const card=()=>document.getElementById(cur);
 function show(code,first){
@@ -252,11 +253,11 @@ function unmute(){
 }
 function mute(){try{if(au)au.pause()}catch(e){}}
 function diag(){const d=$('#diag');if(!d)return;loadV();const c=card(),v=pick(c.dataset.voice);
-  d.textContent='Synthèse vocale : '+(synth?'disponible':'absente')+' · '+voices.length+' voix sur l’appareil · voix '+c.dataset.fr+' : '+(v?v.name+' ('+v.lang+')':'aucune')+' · dernier essai : '+last+(lastVoice?' ('+lastVoice+')':'')}
+  d.textContent='Voix enregistrée : '+(AUD[cur]?'oui':'non')+' · synthèse iPhone : '+(synth?'disponible':'absente')+' · '+voices.length+' voix sur l’appareil · voix '+c.dataset.fr+' : '+(v?v.name+' ('+v.lang+')':'aucune')+' · dernier essai : '+last+(lastVoice?' ('+lastVoice+')':'')}
 function ui(){const s=!!live;say.classList.toggle('live',s&&live==='card');ovsay.classList.toggle('live',s&&live==='ov');
   say.querySelector('span:last-child').textContent=s&&live==='card'?'Arrêter':'Écouter';ovsay.querySelector('span:last-child').textContent=s&&live==='ov'?'Arrêter':'Écouter'}
 function mark(el){document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'));if(el)el.classList.add('reading')}
-function stop(){gen++;clearTimeout(dog);try{if(synth&&(synth.speaking||synth.pending))synth.cancel()}catch(e){}mute();live=null;keep=[];mark(null);if(say)ui()}
+function stop(){gen++;clearTimeout(dog);try{player.pause()}catch(e){}try{if(synth&&(synth.speaking||synth.pending))synth.cancel()}catch(e){}mute();live=null;keep=[];mark(null);if(say)ui()}
 function speak(blocks,where,noVoice){
   if(!synth||!window.SpeechSynthesisUtterance){last='synthèse absente';diag();toast('La lecture vocale n’est pas disponible ici. Ouvrez la carte dans Safari.');return}
   stop();const my=gen;loadV();const c=card(),tag=c.dataset.voice,v=noVoice?null:pick(tag);
@@ -278,8 +279,27 @@ function speak(blocks,where,noVoice){
     if(v){last='la voix '+v.name+' ne démarre pas, essai avec la voix par défaut';diag();speak(blocks,where,true);return}
     last='aucun démarrage';diag();stop();toast('La voix ne démarre pas. Fermez complètement l’appli, rouvrez-la et réessayez. Sinon, ouvrez Réglages › Test du son.')},3000);
 }
-say.addEventListener('click',()=>{if(live==='card'){stop();return}const c=card();speak([c.querySelector('h2'),...c.querySelectorAll('.txt p')],'card');awake()});
-$('#test').addEventListener('click',()=>{speak([card().querySelector('h2')],'card')});
+/* recorded voice: the main path. The iPhone voice above is only a fallback. */
+const cardBlocks=()=>{const c=card();return [c.querySelector('h2'),...c.querySelectorAll('.txt p')]};
+function playFiles(files,where,blocks,offs){
+  if(!AUD[cur]){speak(blocks,where);return}
+  stop();const my=gen;let k=0;live=where;ui();last='chargement de l’audio';lastVoice='voix enregistrée';diag();
+  if(!hinted){hinted=true;toast('Pas de son ? Montez le volume avec les boutons sur le côté.')}
+  const fail=m=>{if(my!==gen)return;last=m;diag();speak(blocks,where)};
+  const next=()=>{if(my!==gen)return;
+    if(k>=files.length){live=null;mark(null);last='terminé';diag();ui();return}
+    player.src=files[k++];const p=player.play();if(p&&p.catch)p.catch(e=>fail('audio refusé ('+(e&&e.name||'?')+')'))};
+  player.onended=next;
+  player.onerror=()=>fail('fichier audio illisible');
+  player.onplaying=()=>{if(my===gen){last='lecture en cours';diag()}};
+  player.ontimeupdate=()=>{if(my!==gen||!offs)return;const t=player.currentTime;let j=0;for(let x=0;x<offs.length;x++)if(t>=offs[x])j=x;mark(blocks[j])};
+  next();
+}
+const playCard=()=>playFiles(['audio/'+cur+'-carte.mp3'],'card',cardBlocks(),AUD[cur]);
+say.addEventListener('click',()=>{if(live==='card'){stop();return}playCard();awake()});
+$('#test').addEventListener('click',()=>{if(live){stop();return}playCard()});
+ovsay.addEventListener('click',()=>{if(live==='ov'){stop();return}
+  playFiles(['audio/'+cur+'-urgence.mp3'].concat(epi.checked?['audio/'+cur+'-adrenaline.mp3']:[]),'ov',[...ovbody.querySelectorAll('h3,p')].filter(e=>e.offsetParent),null)});
 $('.prefs').addEventListener('toggle',diag);
 
 /* emergency */
@@ -287,7 +307,6 @@ function openSOS(){stop();const c=card();ovbody.innerHTML=c.querySelector('.emer
 function closeSOS(){stop();ov.hidden=true;document.body.style.overflow='';sos.focus()}
 sos.addEventListener('click',openSOS);
 $('#ovclose').addEventListener('click',closeSOS);
-ovsay.addEventListener('click',()=>{if(live==='ov'){stop();return}speak([...ovbody.querySelectorAll('h3,p')].filter(e=>e.offsetParent),'ov')});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeSOS()});
 
 /* keep the screen on while the card is shown */
